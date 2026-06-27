@@ -1,0 +1,50 @@
+{
+  "name": "photoworks-shoot-manager",
+  "version": "0.1.0",
+  "description": "Photoworks Shoot Manager desktop wrapper for the current HTML prototype.",
+  "main": "main.js",
+  "author": "Photoworks",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "pack:linux": "electron-builder --linux dir",
+    "dist:linux": "electron-builder --linux AppImage",
+    "dist:win": "electron-builder --win portable",
+    "dist:mac": "electron-builder --mac dmg"
+  },
+  "devDependencies": {
+    "electron": "^37.2.6",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.photoworks.shootmanager",
+    "productName": "Photoworks Shoot Manager",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "Photoworks_Shoot_Manager.html",
+      "qrcode.min.js"
+    ],
+    "linux": {
+      "target": [
+        "dir",
+        "AppImage"
+      ],
+      "category": "Graphics"
+    },
+    "win": {
+      "target": [
+        "portable"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.photography"
+    }
+  }
+}

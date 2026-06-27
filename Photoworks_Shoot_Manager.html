@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Photoworks Shoot Manager</title>
+<script src="./qrcode.min.js"></script>
+<style>
+  :root {
+    --plum: #330F48;
+    --purple: #595C99;
+    --gold: #ECD363;
+    --lavender: #B8B8C5;
+    --offwhite: #EDEDEE;
+    --charcoal: #1F1521;
+    --slate: #676888;
+    --white: #FFFFFF;
+    --body: #3D3A40;
+    --cream: #F0EEF8;
+    --green: #2ECC71;
+    --red: #E74C3C;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--charcoal);
+    color: var(--offwhite);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--plum);
+    border-bottom: 3px solid var(--gold);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .header-brand { display: flex; align-items: center; gap: 12px; }
+  .header-logo {
+    font-family: Georgia, serif;
+    font-size: 22px;
+    color: var(--white);
+    font-style: italic;
+  }
+  .header-sub {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 600;
+  }
+  .header-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--lavender);
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--slate);
+  }
+  .status-dot.active { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+  /* ── TABS ── */
+  .tabs {
+    background: #1a1020;
+    display: flex;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    flex-shrink: 0;
+  }
+  .tab {
+    padding: 12px 24px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--slate);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.15s;
+  }
+  .tab:hover { color: var(--lavender); }
+  .tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+  /* ── MAIN LAYOUT ── */
+  .main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    overflow: hidden;
+  }
+
+  .panel {
+    background: #1a1020;
+    border-right: 1px solid rgba(255,255,255,0.08);
+    overflow-y: auto;
+    padding: 20px;
+  }
+
+  .content {
+    overflow-y: auto;
+    padding: 24px;
+  }
+
+  /* ── PANE visibility ── */
+  .pane { display: none; }
+  .pane.active { display: block; }
+
+  /* ── SECTION LABELS ── */
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 10px;
+    margin-top: 20px;
+  }
+  .section-label:first-child { margin-top: 0; }
+
+  /* ── INPUTS ── */
+  .input-group { margin-bottom: 14px; }
+  .input-group label {
+    display: block;
+    font-size: 11px;
+    color: var(--lavender);
+    margin-bottom: 5px;
+    letter-spacing: 0.5px;
+  }
+  input[type="text"], input[type="number"], select, textarea {
+    width: 100%;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 6px;
+    padding: 9px 12px;
+    color: var(--white);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--purple);
+    background: rgba(89,92,153,0.15);
+  }
+  select option { background: var(--charcoal); }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 18px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--purple); color: var(--white); }
+  .btn-primary:hover { background: #6b6fb5; }
+  .btn-gold { background: var(--gold); color: var(--charcoal); }
+  .btn-gold:hover { background: #f0d870; }
+  .btn-danger { background: var(--red); color: var(--white); }
+  .btn-danger:hover { background: #c0392b; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--lavender);
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  .btn-ghost:hover { border-color: var(--lavender); color: var(--white); }
+  .btn-sm { padding: 6px 12px; font-size: 11px; }
+  .btn-full { width: 100%; }
+  .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ── QR DISPLAY ── */
+  .qr-stage {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .qr-stage.empty {
+    background: rgba(255,255,255,0.04);
+    border: 2px dashed rgba(255,255,255,0.12);
+    min-height: 220px;
+    justify-content: center;
+  }
+  #qr-canvas { display: flex; justify-content: center; }
+  #qr-canvas canvas, #qr-canvas img { border-radius: 4px; }
+
+  .qr-subject-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--charcoal);
+    text-align: center;
+    letter-spacing: 0.5px;
+  }
+  .qr-subject-id {
+    font-size: 11px;
+    color: #888;
+    text-align: center;
+    font-family: monospace;
+  }
+  .qr-empty-msg {
+    color: var(--slate);
+    font-size: 13px;
+    text-align: center;
+  }
+
+  /* ── FULLSCREEN QR ── */
+  .qr-fullscreen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.95);
+    z-index: 1000;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    cursor: pointer;
+  }
+  .qr-fullscreen.open { display: flex; }
+  .qr-fullscreen-inner {
+    background: white;
+    padding: 32px;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .qr-fullscreen-name {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--charcoal);
+    text-align: center;
+  }
+  .qr-fullscreen-id {
+    font-size: 13px;
+    color: #888;
+    font-family: monospace;
+  }
+  .qr-fullscreen-hint {
+    color: var(--lavender);
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+
+  /* ── SUBJECT LIST ── */
+  .subject-list { display: flex; flex-direction: column; gap: 6px; }
+  .subject-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.07);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .subject-item:hover { background: rgba(89,92,153,0.2); border-color: var(--purple); }
+  .subject-item.current {
+    background: rgba(89,92,153,0.3);
+    border-color: var(--gold);
+  }
+  .subject-item-left { display: flex; align-items: center; gap: 10px; }
+  .subject-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--purple);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: white;
+    flex-shrink: 0;
+  }
+  .subject-avatar.done { background: var(--green); }
+  .subject-info-name { font-size: 13px; font-weight: 600; color: var(--white); }
+  .subject-info-meta { font-size: 10px; color: var(--slate); margin-top: 1px; }
+  .subject-badge {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+  .badge-waiting { background: rgba(103,104,136,0.3); color: var(--slate); }
+  .badge-current { background: rgba(236,211,99,0.25); color: var(--gold); }
+  .badge-done { background: rgba(46,204,113,0.2); color: var(--green); }
+
+  /* ── SHOOT STATS ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+  .stat-number {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--gold);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-label { font-size: 10px; color: var(--slate); letter-spacing: 1px; text-transform: uppercase; }
+
+  /* ── FOLDER STRUCTURE ── */
+  .folder-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 8px;
+    margin-bottom: 6px;
+    border: 1px solid rgba(255,255,255,0.07);
+  }
+  .folder-icon { font-size: 18px; }
+  .folder-name { font-size: 13px; color: var(--white); font-weight: 600; }
+  .folder-count { font-size: 11px; color: var(--slate); }
+  .folder-actions { margin-left: auto; display: flex; gap: 6px; }
+
+  /* ── CSV IMPORT ── */
+  .drop-zone {
+    border: 2px dashed rgba(255,255,255,0.15);
+    border-radius: 10px;
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: 14px;
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--purple);
+    background: rgba(89,92,153,0.1);
+  }
+  .drop-zone-icon { font-size: 32px; margin-bottom: 8px; }
+  .drop-zone-text { font-size: 13px; color: var(--lavender); }
+  .drop-zone-sub { font-size: 11px; color: var(--slate); margin-top: 4px; }
+
+  /* ── LOG ── */
+  .log-list {
+    font-family: monospace;
+    font-size: 11px;
+    color: var(--lavender);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 200px;
+    overflow-y: auto;
+    background: rgba(0,0,0,0.3);
+    padding: 10px;
+    border-radius: 8px;
+  }
+  .log-item { display: flex; gap: 8px; }
+  .log-time { color: var(--slate); flex-shrink: 0; }
+  .log-msg.success { color: var(--green); }
+  .log-msg.warn { color: var(--gold); }
+  .log-msg.info { color: var(--lavender); }
+
+  /* ── DIVIDER ── */
+  .divider {
+    height: 1px;
+    background: rgba(255,255,255,0.07);
+    margin: 16px 0;
+  }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--purple);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    z-index: 500;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.25s;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.gold { background: var(--gold); color: var(--charcoal); }
+
+  /* ── SCRIPT OUTPUT ── */
+  .script-box {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 16px;
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    color: #a8d8a8;
+    white-space: pre-wrap;
+    max-height: 320px;
+    overflow-y: auto;
+    line-height: 1.6;
+  }
+  .script-comment { color: #666; }
+  .script-keyword { color: var(--gold); }
+  .script-string { color: #82cfaa; }
+
+  /* ── PILL TAGS ── */
+  .pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  .pill-purple { background: rgba(89,92,153,0.3); color: var(--lavender); }
+  .pill-gold { background: rgba(236,211,99,0.2); color: var(--gold); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.22); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 760px) {
+    .main { grid-template-columns: 1fr; }
+    .panel { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  }
+</style>
+</head>
+<body>
+
+<!-- FULLSCREEN QR OVERLAY -->
+<div class="qr-fullscreen" id="qr-fullscreen" onclick="closeFullscreen()">
+  <div class="qr-fullscreen-inner" id="qr-fullscreen-inner">
+    <div id="qr-fullscreen-canvas"></div>
+    <div class="qr-fullscreen-name" id="qr-fullscreen-name"></div>
+    <div class="qr-fullscreen-id" id="qr-fullscreen-id"></div>
+  </div>
+  <div class="qr-fullscreen-hint">Click anywhere to close &nbsp;·&nbsp; Photograph or screenshot this QR code</div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-brand">
+    <div>
+      <div class="header-logo">Photoworks</div>
+      <div class="header-sub">Shoot Manager</div>
+    </div>
+  </div>
+  <div class="header-status">
+    <div class="status-dot" id="status-dot"></div>
+    <span id="status-text">No job loaded</span>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('setup')" id="tab-setup">Setup</div>
+  <div class="tab" onclick="switchTab('shoot')" id="tab-shoot">Shoot</div>
+  <div class="tab" onclick="switchTab('folders')" id="tab-folders">Folders</div>
+  <div class="tab" onclick="switchTab('script')" id="tab-script">Sort Script</div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- LEFT PANEL -->
+  <div class="panel">
+
+    <!-- SETUP PANE LEFT -->
+    <div class="pane active" id="panel-setup">
+      <div class="section-label">Job Details</div>
+      <div class="input-group">
+        <label>Job Name</label>
+        <input type="text" id="job-name" placeholder="e.g. Lincoln_Football_Fall2027" oninput="updateJobStatus()">
+      </div>
+      <div class="input-group">
+        <label>Organization</label>
+        <input type="text" id="org-name" placeholder="e.g. Lincoln High School">
+      </div>
+      <div class="input-group">
+        <label>Category</label>
+        <select id="job-category">
+          <option value="sports">Sports & Teams</option>
+          <option value="dance">Dance Studio</option>
+          <option value="school">School / Daycare</option>
+          <option value="corporate">Corporate</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label>Photography Style</label>
+        <select id="job-style">
+          <option value="standard">Standard</option>
+          <option value="allstar">All-Star</option>
+          <option value="fieldofplay">Field of Play</option>
+          <option value="dynasty">Dynasty</option>
+          <option value="rehearsal">Rehearsal</option>
+          <option value="centerstage">Center Stage</option>
+          <option value="prima">Prima</option>
+          <option value="essentials">Essentials</option>
+          <option value="signature">Signature</option>
+          <option value="corporate_std">Corporate Standard</option>
+          <option value="corporate_pres">Corporate Prestige</option>
+          <option value="prestige">Prestige</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label>Gallery Base URL (for QR codes)</label>
+        <input type="text" id="gallery-url" placeholder="https://yourshootproof.com/gallery/" value="https://gallery.photoworkswv.com/">
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-label">Add Subjects</div>
+      <div class="input-group">
+        <label>Quick Add — First Name</label>
+        <input type="text" id="quick-first" placeholder="First name" onkeydown="if(event.key==='Tab'){event.preventDefault();document.getElementById('quick-last').focus();}">
+      </div>
+      <div class="input-group">
+        <label>Last Name</label>
+        <input type="text" id="quick-last" placeholder="Last name" onkeydown="if(event.key==='Enter')addQuickSubject()">
+      </div>
+      <div class="input-group">
+        <label>Group (optional)</label>
+        <input type="text" id="quick-group" placeholder="e.g. Grade 4, Varsity, Team A">
+      </div>
+      <button class="btn btn-primary btn-full" onclick="addQuickSubject()">＋ Add Subject</button>
+    </div>
+
+    <!-- SHOOT PANE LEFT -->
+    <div class="pane" id="panel-shoot">
+      <div class="section-label">Subject Search</div>
+      <div class="input-group">
+        <input type="text" id="search-input" placeholder="Type name to search..." oninput="filterSubjects()">
+      </div>
+      <div class="section-label">Queue</div>
+      <div class="subject-list" id="subject-queue"></div>
+    </div>
+
+    <!-- FOLDERS PANE LEFT -->
+    <div class="pane" id="panel-folders">
+      <div class="section-label">Session Stats</div>
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card"><div class="stat-number" id="stat-total">0</div><div class="stat-label">Total</div></div>
+        <div class="stat-card"><div class="stat-number" id="stat-done">0</div><div class="stat-label">Done</div></div>
+        <div class="stat-card"><div class="stat-number" id="stat-remaining">0</div><div class="stat-label">Remaining</div></div>
+        <div class="stat-card"><div class="stat-number" id="stat-groups">0</div><div class="stat-label">Groups</div></div>
+      </div>
+      <div class="divider"></div>
+      <div class="section-label">Actions</div>
+      <div class="btn-group">
+        <button class="btn btn-gold btn-sm" onclick="exportCSV()">Export CSV</button>
+        <button class="btn btn-ghost btn-sm" onclick="exportFolderList()">Folder List</button>
+        <button class="btn btn-danger btn-sm" onclick="resetSession()">Reset</button>
+      </div>
+    </div>
+
+    <!-- SCRIPT PANE LEFT -->
+    <div class="pane" id="panel-script">
+      <div class="section-label">Python Sorter</div>
+      <p style="font-size:12px; color:var(--slate); line-height:1.6; margin-bottom:14px;">
+        Run this script on your Mac after importing tethered photos. It reads QR codes from your images and automatically sorts them into named folders.
+      </p>
+      <div class="input-group">
+        <label>Ingest Folder Path</label>
+        <input type="text" id="ingest-path" placeholder="/Users/danny/Desktop/Shoot_Ingest" value="/Users/danny/Desktop/Shoot_Ingest">
+      </div>
+      <div class="input-group">
+        <label>Output Folder Path</label>
+        <input type="text" id="output-path" placeholder="/Users/danny/Desktop/Sorted_Galleries" value="/Users/danny/Desktop/Sorted_Galleries">
+      </div>
+      <button class="btn btn-gold btn-full" onclick="generateScript()" style="margin-bottom:10px;">Generate Python Script</button>
+      <button class="btn btn-ghost btn-sm btn-full" onclick="copyScript()">Copy to Clipboard</button>
+    </div>
+
+  </div>
+
+  <!-- RIGHT CONTENT -->
+  <div class="content">
+
+    <!-- SETUP CONTENT -->
+    <div class="pane active" id="content-setup">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px;">
+        <div>
+          <div style="font-size:20px; font-weight:700; color:var(--white);">Job Setup</div>
+          <div style="font-size:12px; color:var(--slate); margin-top:2px;">Configure your shoot and load your subject list</div>
+        </div>
+        <button class="btn btn-gold" onclick="switchTab('shoot')" id="start-shoot-btn" disabled>Start Shooting →</button>
+      </div>
+
+      <!-- CSV IMPORT -->
+      <div class="section-label">Import Subject List</div>
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('csv-file').click()"
+           ondragover="event.preventDefault();this.classList.add('drag-over')"
+           ondragleave="this.classList.remove('drag-over')"
+           ondrop="handleDrop(event)">
+        <div class="drop-zone-icon">📋</div>
+        <div class="drop-zone-text">Drop a CSV or click to browse</div>
+        <div class="drop-zone-sub">Columns: FirstName, LastName, Group (Group is optional)</div>
+      </div>
+      <input type="file" id="csv-file" accept=".csv" style="display:none" onchange="handleCSV(event)">
+
+      <div class="divider"></div>
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+        <div class="section-label" style="margin:0;">Subject List (<span id="subject-count">0</span>)</div>
+        <button class="btn btn-danger btn-sm" onclick="clearSubjects()">Clear All</button>
+      </div>
+      <div class="subject-list" id="subject-list-setup"></div>
+    </div>
+
+    <!-- SHOOT CONTENT -->
+    <div class="pane" id="content-shoot">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+        <div>
+          <div style="font-size:20px; font-weight:700; color:var(--white);" id="shoot-job-title">Ready to Shoot</div>
+          <div style="font-size:12px; color:var(--slate); margin-top:2px;" id="shoot-progress-text">Select a subject to begin</div>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-ghost btn-sm" onclick="prevSubject()">← Prev</button>
+          <button class="btn btn-ghost btn-sm" onclick="nextSubject()">Next →</button>
+        </div>
+      </div>
+
+      <!-- QR STAGE -->
+      <div class="qr-stage empty" id="qr-stage">
+        <div class="qr-empty-msg">Select a subject from the queue to generate their QR code</div>
+      </div>
+      <div id="qr-canvas" style="display:none;"></div>
+
+      <div class="btn-group" style="margin-bottom:20px; display:none;" id="qr-actions">
+        <button class="btn btn-gold" onclick="openFullscreen()">⛶ Fullscreen — Photograph This</button>
+        <button class="btn btn-primary" onclick="markDone()">✓ Done — Next Subject</button>
+        <button class="btn btn-ghost" onclick="copyGalleryURL()">Copy Gallery URL</button>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-label">Session Log</div>
+      <div class="log-list" id="log-list">
+        <div class="log-item"><span class="log-time">--:--</span><span class="log-msg info">Session ready. Select a subject to begin.</span></div>
+      </div>
+    </div>
+
+    <!-- FOLDERS CONTENT -->
+    <div class="pane" id="content-folders">
+      <div style="font-size:20px; font-weight:700; margin-bottom:6px;">Folder Structure</div>
+      <div style="font-size:12px; color:var(--slate); margin-bottom:20px;">Preview of the folder and gallery structure that will be created for this job</div>
+      <div id="folder-list"></div>
+    </div>
+
+    <!-- SCRIPT CONTENT -->
+    <div class="pane" id="content-script">
+      <div style="font-size:20px; font-weight:700; margin-bottom:6px;">Python Sort Script</div>
+      <div style="font-size:12px; color:var(--slate); margin-bottom:20px;">
+        Copy this script, save it as <code style="background:rgba(255,255,255,0.1);padding:2px 6px;border-radius:4px;">photoworks_sort.py</code>, and run it after importing your tethered photos.
+        It uses OpenCV to detect QR codes and automatically sorts images into named folders.
+      </div>
+      <div class="script-box" id="script-output">Click "Generate Python Script" in the left panel to build your custom sort script.</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+let subjects = [];
+let currentSubjectIndex = -1;
+let currentQR = null;
+let sessionLog = [];
+
+// ═══════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.getElementById('panel-' + name).classList.add('active');
+  document.getElementById('content-' + name).classList.add('active');
+  if (name === 'shoot') renderShootQueue();
+  if (name === 'folders') renderFolders();
+  if (name === 'script') generateScript();
+}
+
+// ═══════════════════════════════════════
+// SUBJECTS
+// ═══════════════════════════════════════
+function makeId(first, last, index) {
+  const pad = String(index + 1).padStart(3, '0');
+  return `${last}_${first}_${pad}`.replace(/\s+/g, '');
+}
+
+function addQuickSubject() {
+  const first = document.getElementById('quick-first').value.trim();
+  const last = document.getElementById('quick-last').value.trim();
+  const group = document.getElementById('quick-group').value.trim();
+  if (!first || !last) { showToast('Enter both first and last name', 'warn'); return; }
+  const id = makeId(first, last, subjects.length);
+  subjects.push({ first, last, group, id, done: false });
+  document.getElementById('quick-first').value = '';
+  document.getElementById('quick-last').value = '';
+  document.getElementById('quick-first').focus();
+  renderSetupList();
+  updateJobStatus();
+  showToast(`Added: ${first} ${last}`);
+}
+
+function clearSubjects() {
+  if (subjects.length === 0) return;
+  if (!confirm('Clear all subjects?')) return;
+  subjects = [];
+  currentSubjectIndex = -1;
+  renderSetupList();
+  updateJobStatus();
+}
+
+function removeSubject(index) {
+  subjects.splice(index, 1);
+  // Re-generate IDs
+  subjects = subjects.map((s, i) => ({ ...s, id: makeId(s.first, s.last, i) }));
+  renderSetupList();
+  updateJobStatus();
+}
+
+function renderSetupList() {
+  const list = document.getElementById('subject-list-setup');
+  document.getElementById('subject-count').textContent = subjects.length;
+  if (subjects.length === 0) {
+    list.innerHTML = '<div style="color:var(--slate);font-size:12px;padding:16px;text-align:center;">No subjects yet — add manually or import a CSV</div>';
+    return;
+  }
+  list.innerHTML = subjects.map((s, i) => `
+    <div class="subject-item">
+      <div class="subject-item-left">
+        <div class="subject-avatar">${s.first[0]}${s.last[0]}</div>
+        <div>
+          <div class="subject-info-name">${s.first} ${s.last}</div>
+          <div class="subject-info-meta">${s.group ? s.group + ' · ' : ''}${s.id}</div>
+        </div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="removeSubject(${i})">✕</button>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════
+// CSV IMPORT
+// ═══════════════════════════════════════
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) parseCSV(file);
+}
+
+function handleCSV(e) {
+  const file = e.target.files[0];
+  if (file) parseCSV(file);
+}
+
+function parseCSV(file) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const lines = e.target.result.split('\n').filter(l => l.trim());
+    const header = lines[0].toLowerCase().split(',').map(h => h.trim().replace(/"/g,''));
+    const firstIdx = header.findIndex(h => h.includes('first'));
+    const lastIdx = header.findIndex(h => h.includes('last'));
+    const groupIdx = header.findIndex(h => h.includes('group') || h.includes('class') || h.includes('team'));
+
+    if (firstIdx === -1 || lastIdx === -1) {
+      showToast('CSV needs FirstName and LastName columns', 'warn');
+      return;
+    }
+
+    let added = 0;
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].split(',').map(c => c.trim().replace(/"/g,''));
+      const first = cols[firstIdx];
+      const last = cols[lastIdx];
+      if (!first || !last) continue;
+      const group = groupIdx >= 0 ? cols[groupIdx] || '' : '';
+      const id = makeId(first, last, subjects.length);
+      subjects.push({ first, last, group, id, done: false });
+      added++;
+    }
+    renderSetupList();
+    updateJobStatus();
+    showToast(`Imported ${added} subjects from CSV`, 'gold');
+  };
+  reader.readAsText(file);
+}
+
+// ═══════════════════════════════════════
+// JOB STATUS
+// ═══════════════════════════════════════
+function updateJobStatus() {
+  const jobName = document.getElementById('job-name').value.trim();
+  const hasSubjects = subjects.length > 0;
+  const ready = jobName && hasSubjects;
+  const dot = document.getElementById('status-dot');
+  const txt = document.getElementById('status-text');
+  const btn = document.getElementById('start-shoot-btn');
+
+  if (ready) {
+    dot.classList.add('active');
+    txt.textContent = `${subjects.length} subjects · ${jobName}`;
+    btn.disabled = false;
+  } else {
+    dot.classList.remove('active');
+    txt.textContent = !jobName ? 'Enter a job name' : 'No subjects loaded';
+    btn.disabled = true;
+  }
+}
+
+// ═══════════════════════════════════════
+// SHOOT TAB
+// ═══════════════════════════════════════
+function renderShootQueue() {
+  const queue = document.getElementById('subject-queue');
+  if (subjects.length === 0) {
+    queue.innerHTML = '<div style="color:var(--slate);font-size:12px;padding:8px;">No subjects loaded</div>';
+    return;
+  }
+  queue.innerHTML = subjects.map((s, i) => `
+    <div class="subject-item ${i === currentSubjectIndex ? 'current' : ''}" onclick="loadSubject(${i})">
+      <div class="subject-item-left">
+        <div class="subject-avatar ${s.done ? 'done' : ''}">${s.done ? '✓' : s.first[0]+s.last[0]}</div>
+        <div>
+          <div class="subject-info-name">${s.first} ${s.last}</div>
+          <div class="subject-info-meta">${s.group || 'No group'}</div>
+        </div>
+      </div>
+      <span class="subject-badge ${s.done ? 'badge-done' : i === currentSubjectIndex ? 'badge-current' : 'badge-waiting'}">
+        ${s.done ? 'Done' : i === currentSubjectIndex ? 'Active' : 'Waiting'}
+      </span>
+    </div>
+  `).join('');
+}
+
+function filterSubjects() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const items = document.querySelectorAll('#subject-queue .subject-item');
+  // Re-render with filter
+  const queue = document.getElementById('subject-queue');
+  const filtered = subjects.filter((s, i) =>
+    (s.first + ' ' + s.last + ' ' + s.group).toLowerCase().includes(q)
+  );
+  queue.innerHTML = filtered.map(s => {
+    const i = subjects.indexOf(s);
+    return `
+      <div class="subject-item ${i === currentSubjectIndex ? 'current' : ''}" onclick="loadSubject(${i})">
+        <div class="subject-item-left">
+          <div class="subject-avatar ${s.done ? 'done' : ''}">${s.done ? '✓' : s.first[0]+s.last[0]}</div>
+          <div>
+            <div class="subject-info-name">${s.first} ${s.last}</div>
+            <div class="subject-info-meta">${s.group || 'No group'}</div>
+          </div>
+        </div>
+        <span class="subject-badge ${s.done ? 'badge-done' : i === currentSubjectIndex ? 'badge-current' : 'badge-waiting'}">
+          ${s.done ? 'Done' : i === currentSubjectIndex ? 'Active' : 'Waiting'}
+        </span>
+      </div>
+    `;
+  }).join('');
+}
+
+function loadSubject(index) {
+  currentSubjectIndex = index;
+  const s = subjects[index];
+  const galleryBase = document.getElementById('gallery-url').value.trim().replace(/\/$/, '');
+  const galleryURL = `${galleryBase}/${s.id}`;
+
+  // Update stage
+  const stage = document.getElementById('qr-stage');
+  stage.className = 'qr-stage';
+  stage.innerHTML = `
+    <div id="qr-inner-canvas"></div>
+    <div class="qr-subject-name">${s.first} ${s.last}</div>
+    <div class="qr-subject-id">${s.id}</div>
+    ${s.group ? `<div class="qr-subject-id" style="color:#aaa">${s.group}</div>` : ''}
+  `;
+
+  // Generate QR
+  new QRCode(document.getElementById('qr-inner-canvas'), {
+    text: galleryURL,
+    width: 200,
+    height: 200,
+    colorDark: '#1F1521',
+    colorLight: '#FFFFFF',
+    correctLevel: QRCode.CorrectLevel.H
+  });
+
+  // Show actions
+  document.getElementById('qr-actions').style.display = 'flex';
+
+  // Store for fullscreen
+  currentQR = { s, galleryURL };
+
+  // Update progress
+  const done = subjects.filter(s => s.done).length;
+  document.getElementById('shoot-job-title').textContent = document.getElementById('job-name').value || 'Shoot Session';
+  document.getElementById('shoot-progress-text').textContent = `Subject ${index + 1} of ${subjects.length} · ${done} completed`;
+
+  renderShootQueue();
+  addLog(`Loaded: ${s.first} ${s.last}`, 'info');
+}
+
+function markDone() {
+  if (currentSubjectIndex < 0) return;
+  subjects[currentSubjectIndex].done = true;
+  addLog(`✓ Completed: ${subjects[currentSubjectIndex].first} ${subjects[currentSubjectIndex].last}`, 'success');
+  // Auto-advance to next
+  const next = subjects.findIndex((s, i) => i > currentSubjectIndex && !s.done);
+  if (next >= 0) {
+    loadSubject(next);
+  } else {
+    const anyLeft = subjects.findIndex(s => !s.done);
+    if (anyLeft >= 0) {
+      loadSubject(anyLeft);
+      showToast('Wrapped around to first remaining subject', 'gold');
+    } else {
+      showToast('🎉 All subjects complete!', 'gold');
+      renderShootQueue();
+    }
+  }
+  updateStats();
+}
+
+function prevSubject() {
+  if (currentSubjectIndex > 0) loadSubject(currentSubjectIndex - 1);
+}
+function nextSubject() {
+  if (currentSubjectIndex < subjects.length - 1) loadSubject(currentSubjectIndex + 1);
+}
+
+function copyGalleryURL() {
+  if (!currentQR) return;
+  navigator.clipboard.writeText(currentQR.galleryURL);
+  showToast('Gallery URL copied');
+}
+
+// ═══════════════════════════════════════
+// FULLSCREEN QR
+// ═══════════════════════════════════════
+function openFullscreen() {
+  if (!currentQR) return;
+  const { s, galleryURL } = currentQR;
+  const inner = document.getElementById('qr-fullscreen-canvas');
+  inner.innerHTML = '';
+
+  new QRCode(inner, {
+    text: galleryURL,
+    width: 320,
+    height: 320,
+    colorDark: '#1F1521',
+    colorLight: '#FFFFFF',
+    correctLevel: QRCode.CorrectLevel.H
+  });
+
+  document.getElementById('qr-fullscreen-name').textContent = `${s.first} ${s.last}`;
+  document.getElementById('qr-fullscreen-id').textContent = `${s.id}${s.group ? ' · ' + s.group : ''}`;
+  document.getElementById('qr-fullscreen').classList.add('open');
+}
+
+function closeFullscreen() {
+  document.getElementById('qr-fullscreen').classList.remove('open');
+}
+
+// ═══════════════════════════════════════
+// FOLDERS
+// ═══════════════════════════════════════
+function renderFolders() {
+  updateStats();
+  const jobName = document.getElementById('job-name').value.trim() || 'JobName';
+  const list = document.getElementById('folder-list');
+
+  if (subjects.length === 0) {
+    list.innerHTML = '<div style="color:var(--slate);font-size:13px;">No subjects loaded yet.</div>';
+    return;
+  }
+
+  const groups = {};
+  subjects.forEach(s => {
+    const g = s.group || 'Ungrouped';
+    if (!groups[g]) groups[g] = [];
+    groups[g].push(s);
+  });
+
+  let html = `
+    <div class="folder-item">
+      <div class="folder-icon">📁</div>
+      <div>
+        <div class="folder-name">${jobName}/</div>
+        <div class="folder-count">Root job folder</div>
+      </div>
+    </div>
+  `;
+
+  Object.entries(groups).forEach(([group, subs]) => {
+    if (group !== 'Ungrouped') {
+      html += `
+        <div class="folder-item" style="margin-left:20px;">
+          <div class="folder-icon">📂</div>
+          <div>
+            <div class="folder-name">${group}/</div>
+            <div class="folder-count">${subs.length} subjects</div>
+          </div>
+        </div>
+      `;
+    }
+    subs.forEach(s => {
+      html += `
+        <div class="folder-item" style="margin-left:${group !== 'Ungrouped' ? 40 : 20}px;">
+          <div class="folder-icon">${s.done ? '✅' : '🗂'}</div>
+          <div>
+            <div class="folder-name">${s.id}/</div>
+            <div class="folder-count">${s.first} ${s.last}${s.group ? ' · ' + s.group : ''}</div>
+          </div>
+          <div class="folder-actions">
+            <span class="pill ${s.done ? 'pill-gold' : 'pill-purple'}">${s.done ? 'Done' : 'Pending'}</span>
+          </div>
+        </div>
+      `;
+    });
+  });
+
+  list.innerHTML = html;
+}
+
+function updateStats() {
+  const done = subjects.filter(s => s.done).length;
+  const groups = new Set(subjects.map(s => s.group).filter(Boolean)).size;
+  document.getElementById('stat-total').textContent = subjects.length;
+  document.getElementById('stat-done').textContent = done;
+  document.getElementById('stat-remaining').textContent = subjects.length - done;
+  document.getElementById('stat-groups').textContent = groups;
+}
+
+// ═══════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════
+function exportCSV() {
+  const jobName = document.getElementById('job-name').value.trim() || 'photoworks_job';
+  const galleryBase = document.getElementById('gallery-url').value.trim().replace(/\/$/, '');
+  let csv = 'ID,FirstName,LastName,Group,FolderName,GalleryURL,Status\n';
+  subjects.forEach(s => {
+    csv += `${s.id},${s.first},${s.last},${s.group || ''},${s.id},${galleryBase}/${s.id},${s.done ? 'Complete' : 'Pending'}\n`;
+  });
+  downloadFile(`${jobName}_subject_list.csv`, csv, 'text/csv');
+  showToast('CSV exported');
+}
+
+function exportFolderList() {
+  const jobName = document.getElementById('job-name').value.trim() || 'job';
+  let txt = `PHOTOWORKS FOLDER STRUCTURE\n${jobName}\n${'='.repeat(40)}\n\n`;
+  subjects.forEach(s => {
+    txt += `${s.id}/  [${s.first} ${s.last}${s.group ? ' · ' + s.group : ''}]\n`;
+  });
+  downloadFile(`${jobName}_folder_list.txt`, txt, 'text/plain');
+  showToast('Folder list exported');
+}
+
+function downloadFile(name, content, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name;
+  a.click();
+}
+
+function resetSession() {
+  if (!confirm('Reset session? This will clear all progress but keep the subject list.')) return;
+  subjects.forEach(s => s.done = false);
+  currentSubjectIndex = -1;
+  renderShootQueue();
+  updateStats();
+  showToast('Session reset');
+}
+
+// ═══════════════════════════════════════
+// PYTHON SCRIPT GENERATOR
+// ═══════════════════════════════════════
+function generateScript() {
+  const ingestPath = document.getElementById('ingest-path').value.trim() || '/Users/danny/Desktop/Shoot_Ingest';
+  const outputPath = document.getElementById('output-path').value.trim() || '/Users/danny/Desktop/Sorted_Galleries';
+  const jobName = document.getElementById('job-name').value.trim() || 'PhotoworksJob';
+  const galleryBase = document.getElementById('gallery-url').value.trim().replace(/\/$/, '');
+
+  // Build subject map
+  const subjectMap = subjects.length > 0
+    ? subjects.map(s => `    "${galleryBase}/${s.id}": "${s.id}",  # ${s.first} ${s.last}`).join('\n')
+    : `    # No subjects loaded yet — add subjects in the Setup tab first`;
+
+  const script = `#!/usr/bin/env python3
+"""
+Photoworks Sort Script
+Job: ${jobName}
+Generated by Photoworks Shoot Manager
+
+REQUIREMENTS:
+  pip install opencv-python-headless Pillow
+
+USAGE:
+  python3 photoworks_sort.py
+
+HOW IT WORKS:
+  1. Scans images in INGEST_FOLDER for QR codes
+  2. When a QR code frame is detected, all following images
+     belong to that subject until the next QR code
+  3. Images are sorted into named folders in OUTPUT_FOLDER
+  4. A report is generated listing each subject and image count
+"""
+
+import cv2
+import os
+import shutil
+import json
+from pathlib import Path
+from datetime import datetime
+
+# ── CONFIGURATION ──────────────────────────────────────
+INGEST_FOLDER = "${ingestPath}"
+OUTPUT_FOLDER = "${outputPath}"
+JOB_NAME      = "${jobName}"
+IMAGE_EXTS    = {'.jpg', '.jpeg', '.png', '.cr2', '.cr3', '.nef', '.arw', '.tif', '.tiff'}
+
+# ── SUBJECT MAP ────────────────────────────────────────
+# Maps gallery URL (encoded in QR) to folder name
+# Auto-generated from your Photoworks Shoot Manager session
+SUBJECT_MAP = {
+${subjectMap}
+}
+
+# ── QR DECODER ─────────────────────────────────────────
+def decode_qr(image_path):
+    """Returns QR code data string or None."""
+    try:
+        img = cv2.imread(str(image_path))
+        if img is None:
+            return None
+        detector = cv2.QRCodeDetector()
+        data, _, _ = detector.detectAndDecode(img)
+        return data.strip() if data else None
+    except Exception:
+        return None
+
+# ── MAIN SORTER ────────────────────────────────────────
+def sort_session():
+    ingest = Path(INGEST_FOLDER)
+    output = Path(OUTPUT_FOLDER) / JOB_NAME
+    output.mkdir(parents=True, exist_ok=True)
+
+    # Collect and sort images by filename (chronological)
+    images = sorted(
+        [f for f in ingest.iterdir() if f.suffix.lower() in IMAGE_EXTS],
+        key=lambda f: f.name
+    )
+
+    if not images:
+        print(f"No images found in {INGEST_FOLDER}")
+        return
+
+    print(f"Found {len(images)} images in {INGEST_FOLDER}")
+    print(f"Sorting into {output}\\n")
+
+    current_subject = None
+    current_folder  = None
+    report          = {}
+    skipped         = []
+    qr_frames       = []
+
+    for img_path in images:
+        qr_data = decode_qr(img_path)
+
+        if qr_data:
+            # This is a QR marker frame
+            folder_name = SUBJECT_MAP.get(qr_data)
+            if folder_name:
+                current_subject = folder_name
+                current_folder  = output / folder_name
+                current_folder.mkdir(exist_ok=True)
+                report[folder_name] = report.get(folder_name, 0)
+                qr_frames.append(img_path.name)
+                print(f"  QR detected → {folder_name}")
+                # Copy QR frame into folder (useful for verification)
+                dest = current_folder / f"_QR_FRAME_{img_path.name}"
+                shutil.copy2(img_path, dest)
+            else:
+                print(f"  Unknown QR: {qr_data[:60]}...")
+                skipped.append(img_path.name)
+            continue
+
+        # Regular image — sort into current subject's folder
+        if current_folder:
+            dest = current_folder / img_path.name
+            shutil.copy2(img_path, dest)
+            report[current_subject] = report.get(current_subject, 0) + 1
+        else:
+            # Images before any QR code
+            unsorted = output / "_UNSORTED"
+            unsorted.mkdir(exist_ok=True)
+            shutil.copy2(img_path, unsorted / img_path.name)
+            skipped.append(img_path.name)
+
+    # ── REPORT ─────────────────────────────────────────
+    print("\\n" + "="*50)
+    print(f"SORT COMPLETE — {JOB_NAME}")
+    print("="*50)
+    print(f"{'Subject Folder':<35} {'Images':>8}")
+    print("-"*50)
+    for folder, count in sorted(report.items()):
+        print(f"{folder:<35} {count:>8}")
+    print("-"*50)
+    print(f"{'TOTAL':<35} {sum(report.values()):>8}")
+    if skipped:
+        print(f"\\nUnsorted / unknown: {len(skipped)} files → _UNSORTED/")
+
+    # Save JSON report
+    report_data = {
+        "job": JOB_NAME,
+        "date": datetime.now().isoformat(),
+        "total_images": sum(report.values()),
+        "subjects": report,
+        "unsorted": skipped,
+        "qr_frames_detected": len(qr_frames)
+    }
+    report_path = output / f"{JOB_NAME}_sort_report.json"
+    with open(report_path, 'w') as f:
+        json.dump(report_data, f, indent=2)
+    print(f"\\nReport saved: {report_path}")
+    print(f"Output folder: {output}")
+
+if __name__ == "__main__":
+    sort_session()
+`;
+
+  document.getElementById('script-output').textContent = script;
+}
+
+function copyScript() {
+  const text = document.getElementById('script-output').textContent;
+  if (text.includes('Click "Generate')) { showToast('Generate script first', 'warn'); return; }
+  navigator.clipboard.writeText(text);
+  showToast('Script copied to clipboard', 'gold');
+}
+
+// ═══════════════════════════════════════
+// LOG
+// ═══════════════════════════════════════
+function addLog(msg, type = 'info') {
+  const now = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  sessionLog.unshift({ time: now, msg, type });
+  if (sessionLog.length > 50) sessionLog.pop();
+  const list = document.getElementById('log-list');
+  list.innerHTML = sessionLog.map(l =>
+    `<div class="log-item"><span class="log-time">${l.time}</span><span class="log-msg ${l.type}">${l.msg}</span></div>`
+  ).join('');
+}
+
+// ═══════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════
+function showToast(msg, type = 'normal') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type === 'gold' ? ' gold' : '');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.className = 'toast', 2800);
+}
+
+// ═══════════════════════════════════════
+// KEYBOARD SHORTCUTS
+// ═══════════════════════════════════════
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'ArrowRight' || e.key === 'd') nextSubject();
+  if (e.key === 'ArrowLeft' || e.key === 'a') prevSubject();
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); markDone(); }
+  if (e.key === 'f' || e.key === 'F') openFullscreen();
+  if (e.key === 'Escape') closeFullscreen();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+Build attempt performed in the ChatGPT sandbox.
+
+Result:
+- Electron project scaffold was created successfully.
+- The uploaded HTML was wrapped in Electron without feature changes.
+- The CDN QRCodeJS reference was changed to a local qrcode.min.js file.
+- Native Windows/macOS installer compilation was not completed in the sandbox because the Electron runtime binary must be downloaded from GitHub during packaging, and that download was not available from this environment.
+
+Use README_BUILD.md to build on a development machine with internet access.
